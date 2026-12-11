@@ -41,11 +41,11 @@ The target arch and build location live in `bootcher.toml` (the `[targets]` and
 
 ## Admin login
 
-The `admin` user (uid 1000, passwordless `sudo` via `wheel`, `fish` shell) logs
-in over SSH by key only. sshd reads authorized keys from
-`/etc/ssh/authorized_keys.d/admin`, which `bootcher device provision` bakes into the
-disk image's persistent `/etc` — **never into the OCI container image**. Rotate it
-with `bootcher device rotate ssh-key`.
+The `admin` user (uid 1000, passwordless `sudo` via `wheel`, `bash` login shell,
+`fish` when logging in interactively) logs in over SSH by key only. sshd reads
+authorized keys from `/etc/ssh/authorized_keys.d/admin`, which `bootcher device
+provision` bakes into the disk image's persistent `/etc` — **never into the OCI
+container image**. Rotate it with `bootcher device rotate ssh-key`.
 
 ## Image signing
 

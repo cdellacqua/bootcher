@@ -17,10 +17,11 @@
 //!    piped progress output) and `-o StrictHostKeyChecking=accept-new` (a freshly
 //!    provisioned device's host key isn't in `known_hosts` yet).
 //! 3. **A POSIX shell, on demand.** sshd runs a command string through the host's
-//!    *login* shell, and the scaffold gives the admin user `fish` — which
-//!    can't parse the `set -eu; tmp=$(mktemp); …` scripts rotation/upgrade send. So
-//!    `run_sh`/`read_sh` pipe the script to `sh` on stdin, never handing it to
-//!    the login shell. The builder, whose hosts run a POSIX login shell, uses
+//!    *login* shell. The scaffold's is bash, with fish only for interactive logins,
+//!    but a device built from an older scaffold, or another project, may log in to
+//!    `fish` — which can't parse the `set -eu; tmp=$(mktemp); …` scripts
+//!    rotation/upgrade send. So `run_sh`/`read_sh` pipe the script to `sh` on
+//!    stdin, never handing it to the login shell. The builder, whose hosts run a POSIX login shell, uses
 //!    [`argv`](Ssh::argv)/`read` (command as the ssh arg).
 
 use crate::exec::run_command;
@@ -119,7 +120,8 @@ impl Ssh {
 	}
 
 	/// Run `script` on the device under `sh` — the script rides stdin, so the login
-	/// shell (fish, per the scaffold) never parses it — under a `label`led spinner.
+	/// shell (maybe fish, see the module docs) never parses it — under a `label`led
+	/// spinner.
 	/// `pre` carries call-specific ssh flags (usually none; `-R <forward>` for the
 	/// LAN image transfer).
 	///

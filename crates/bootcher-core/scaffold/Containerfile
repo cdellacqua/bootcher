@@ -4,7 +4,8 @@ ARG FEDORA_VERSION=45
 FROM quay.io/fedora/fedora-bootc:${FEDORA_VERSION}
 
 # Install jq + fish (deps of the admin user record: jq for the derivation
-# below, fish as admin's login shell) and stamp the userdb derivation script
+# below, fish for admin's interactive logins: its login shell is bash, see
+# sysroot/etc/profile.d/zz-interactive-fish.sh) and stamp the userdb derivation script
 # at a stable path so leaf images can re-run it after layering their own
 # userdb records on top.
 #
