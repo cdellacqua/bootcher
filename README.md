@@ -241,7 +241,9 @@ that file into the device's `/etc` — see
 [Secrets](#secrets-collected-at-provision-never-stored).
 
 The scaffold ships one user: **`admin`** (uid 1000) — SSH-only via key auth,
-passwordless `sudo` through `wheel`, login shell `fish`.
+passwordless `sudo` through `wheel`, login shell `bash`, and `fish` when logging
+in interactively (`/etc/profile.d/zz-interactive-fish.sh`), so commands over SSH
+get a POSIX shell.
 
 [user-record]: https://systemd.io/USER_RECORD/
 

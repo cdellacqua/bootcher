@@ -7,8 +7,8 @@
 //!
 //! [`probe`] reads one device in a single SSH round trip (its arch, whether it holds
 //! a pull credential, and its bootc status) through [`Ssh::read_sh`], which pipes
-//! the script to `sh`: a device's admin login shell may not be POSIX (the scaffold
-//! sets fish), so nothing here is ever sent as a bare command string. Parsing and
+//! the script to `sh`: a device's admin login shell may not be POSIX (older
+//! scaffolds set fish), so nothing here is ever sent as a bare command string. Parsing and
 //! classification are pure functions over the probe output.
 
 use crate::context::{Arch, DEVICE_AUTH_JSON, Manifest, RemoteConfig};
