@@ -23,11 +23,11 @@ name: Audit
 # notifies no one: read-only token, no issues, comments, or messages of its own.
 on:
   schedule:
-    # Mondays, 06:00 UTC. GitHub disables scheduled workflows in a repository
+    # Mondays, 04:37 UTC: off the hour, when GitHub may drop scheduled runs. GitHub disables scheduled workflows in a repository
     # with no activity for 60 days, so a long-quiet project stops being
     # monitored silently — re-enable from the Actions tab (or push something) if
     # this ever goes quiet.
-    - cron: "0 6 * * 1"
+    - cron: "37 4 * * 1"
   push:
     branches: [main]
     paths:
