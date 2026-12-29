@@ -40,32 +40,36 @@ permissions:
 
 env:
   CARGO_TERM_COLOR: always
+  CARGO_AUDIT_VERSION: 0.23.0
 
 jobs:
   # Scan dependencies against the RUSTSEC advisory database. Reads only
   # Cargo.lock, so it needs no system deps and never builds the crate.
   audit:
+    # A release bump only changes our own crates' versions in Cargo.lock.
+    if: github.event_name != 'push' || !startsWith(github.event.head_commit.message, 'release v')
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # Cache ~/.cargo/bin/ so the compiled cargo-audit binary is restored
-      # across runs; the install step below then becomes a fast no-op. The
-      # .crates.toml/.crates2.json ledger is required for `cargo install` to
-      # recognize the tool as already installed and skip rebuilding it. No
-      # target/ here — this job only runs cargo-audit, it doesn't build the
-      # crate. Keyed on Cargo.lock so a dependency change re-resolves the tool.
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      # Restore the compiled cargo-audit, keyed on its version alone: Cargo.lock is
+      # what it reads, not what it's built from. Upgrade it with CARGO_AUDIT_VERSION.
+      - name: Restore cargo-audit
+        id: cargo-audit
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: |
-            ~/.cargo/bin/
-            ~/.cargo/.crates.toml
-            ~/.cargo/.crates2.json
-            ~/.cargo/registry/index/
-            ~/.cargo/registry/cache/
-            ~/.cargo/git/db/
-          key: ${{ runner.os }}-cargo-audit-${{ hashFiles('**/Cargo.lock') }}
+          path: ~/.cargo/bin/cargo-audit
+          key: ${{ runner.os }}-${{ runner.arch }}-cargo-audit-${{ env.CARGO_AUDIT_VERSION }}
       - name: Install cargo-audit
-        run: cargo install cargo-audit --locked
+        if: steps.cargo-audit.outputs.cache-hit != 'true'
+        run: cargo install cargo-audit --version "$CARGO_AUDIT_VERSION" --locked
+      # Saved before the audit: actions/cache would save only if the whole job
+      # succeeds, so a repository with an open advisory would compile it every time.
+      - name: Save cargo-audit
+        if: steps.cargo-audit.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cargo/bin/cargo-audit
+          key: ${{ steps.cargo-audit.outputs.cache-primary-key }}
       # The report is the step log. A finding exits non-zero, which fails the run
       # and is what notifies the maintainer; `cargo update -p <crate>` is the fix
       # once a patched version exists upstream.
