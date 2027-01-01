@@ -12,6 +12,8 @@ permissions:
 
 env:
   CARGO_TERM_COLOR: always
+  MDBOOK_VERSION: 0.5.4
+  MDBOOK_MERMAID_VERSION: 0.17.1
 
 jobs:
   # Format, lint, doc, and test. The actual job lives in the reusable verify.yml
@@ -84,12 +86,10 @@ jobs:
       # that cold *and* holding a second multi-GB entry against the repo's 10 GB
       # cache quota, where the two would evict each other.
       #
-      # The corollary is that mdbook can't be cached: an exact key hit means
-      # actions/cache skips the post-job save, so anything this job installs into
-      # ~/.cargo/bin/ is discarded. Listing those paths here would be a lie, so we
-      # don't — `cargo install` of mdbook and mdbook-mermaid pays a cold build every run, which is the
-      # price of the warm target/ and cheaper than the alternative.
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      # Only restored, never saved: on a release bump verify is skipped, and this
+      # job would save its smaller target/ under verify's key. An exact hit is never
+      # saved again, so verify would be stuck with it.
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.cargo/registry/index/
@@ -97,12 +97,32 @@ jobs:
             ~/.cargo/git/db/
             target/
           key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock', 'rust-toolchain.toml') }}
+      # The compiled mdbook and mdbook-mermaid, keyed on their versions alone.
+      # Upgrade them with MDBOOK_VERSION and MDBOOK_MERMAID_VERSION.
+      - name: Restore mdbook
+        id: mdbook
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/bin/mdbook
+            ~/.cargo/bin/mdbook-mermaid
+          key: ${{ runner.os }}-${{ runner.arch }}-mdbook-${{ env.MDBOOK_VERSION }}-mermaid-${{ env.MDBOOK_MERMAID_VERSION }}
       - name: Install mdbook
+        if: steps.mdbook.outputs.cache-hit != 'true'
         # mdbook-mermaid is required: docs/book.toml runs it as a preprocessor,
         # and the book has no `optional = true`, so a missing binary fails the build.
         run: |
-          cargo install mdbook --locked
-          cargo install mdbook-mermaid --locked
+          cargo install mdbook --version "$MDBOOK_VERSION" --locked
+          cargo install mdbook-mermaid --version "$MDBOOK_MERMAID_VERSION" --locked
+      # Saved before the docs are built, so a failure there doesn't lose it.
+      - name: Save mdbook
+        if: steps.mdbook.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/bin/mdbook
+            ~/.cargo/bin/mdbook-mermaid
+          key: ${{ steps.mdbook.outputs.cache-primary-key }}
       - name: Fetch dependencies
         run: cargo fetch --locked
       # See verify.yml for why the offline/locked pinning is split across these
